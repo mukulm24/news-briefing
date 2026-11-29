@@ -13,11 +13,13 @@ article text is not sent to a hosted model.
 - Save sources, articles, collection history, and article-to-collection links as
   CSV files under `data/`.
 - Track per-feed errors and collection progress without failing the entire run.
-- Use up to 30 recent NDTV headlines as seed stories, then match them against up
-  to 12 recent RSS headlines and descriptions from each other enabled publication.
+- Use up to 30 recent NDTV headlines as seed stories, then match them against
+  up to 20 recent RSS headlines and descriptions from each other enabled
+  publication.
   RSS feeds generally do not support arbitrary headline searches, so their
-  recent feed entries must be screened to find possible matches. Unmatched or
-  ambiguous seeds are skipped so later headlines can still be considered.
+  recent feed entries are screened in small headline batches to find possible
+  matches. Unmatched or ambiguous seeds are skipped so later headlines can
+  still be considered.
   Fetch full article text only for NDTV seeds with a clear cross-publication
   match and their matching reports. Analyze only exact same-event matches;
   unmatched or ambiguous items remain in the full collection as RSS excerpts.
@@ -50,21 +52,19 @@ start.
 
 ## Local model
 
-Install the pilot model once and make sure Ollama is running:
+Install the recommended local model once and make sure Ollama is running:
 
 ```sh
-ollama pull qwen3:8b
+ollama pull qwen3.5:9b
 ollama list
 ```
 
-The backend defaults to `OLLAMA_MODEL=qwen3:8b` and
+The backend defaults to `OLLAMA_MODEL=qwen3.5:9b` and
 `OLLAMA_BASE_URL=http://127.0.0.1:11434`. The base URL must remain on this Mac.
-Set `OLLAMA_MODEL` to another locally installed Ollama tag if you change models.
-For a stronger local-model trial on a Mac with sufficient memory, install
-`qwen3.5:9b` with `ollama pull qwen3.5:9b`, then start the app with
-`OLLAMA_MODEL=qwen3.5:9b ./start.sh`. Compare its citation and source-coverage
-results with `qwen3:8b` before making it the default; a larger model cannot
-replace evidence checks or guarantee factual accuracy.
+The 9B model is a quality-focused fit for this Mac's 24 GB unified memory while
+leaving room for the operating system and the app. Set `OLLAMA_MODEL` to another
+locally installed Ollama tag if you change models. A model upgrade can improve
+matching, but cannot guarantee factual accuracy or replace citation checks.
 
 You can edit the system and analysis prompts in `api/prompts/`; set
 `NEWS_AGENT_PROMPT_VERSION` when you revise them so generation history records

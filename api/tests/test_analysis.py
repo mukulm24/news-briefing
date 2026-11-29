@@ -155,7 +155,7 @@ def test_local_analysis_saves_cited_topic_snapshot(tmp_path, monkeypatch) -> Non
     store.add_generation_article("generation-1", "article-2")
 
     class FakeOllamaClient:
-        model = "qwen3:8b"
+        model = "qwen3.5:9b"
         response_models = []
 
         @staticmethod
@@ -306,6 +306,115 @@ def test_seed_headlines_include_fallback_items_beyond_the_top_ten() -> None:
 
     assert len(selected) == 1
     assert selected[0].title == "NDTV headline 5"
+
+
+def test_matcher_processes_seed_headlines_in_small_batches(tmp_path, monkeypatch) -> None:
+    store = CsvStore(tmp_path)
+    seed_articles = [
+        {
+            "article_id": f"seed-{index}",
+            "source_id": "ndtv",
+            "source_name": "NDTV",
+            "headline": f"Headline {index}",
+            "published_at": "",
+            "summary": "",
+            "body": "",
+        }
+        for index in range(12)
+    ]
+    candidate_articles = [
+        {
+            "article_id": "candidate",
+            "source_id": "bbc",
+            "source_name": "BBC",
+            "headline": "Candidate report",
+            "published_at": "",
+            "summary": "",
+            "body": "",
+        }
+    ]
+    store.append_row(
+        "generations",
+        {
+            "generation_id": "generation",
+            "started_at": "2026-01-01T00:00:00+00:00",
+            "completed_at": "",
+            "status": "running",
+            "progress": 0,
+            "message": "",
+            "sources_scanned": 1,
+            "total_sources": 1,
+            "articles_collected": 13,
+            "source_results": "[]",
+        },
+    )
+    for article in [*seed_articles, *candidate_articles]:
+        store.append_row(
+            "articles",
+            {
+                **article,
+                "canonical_url": f"https://news.example/{article['article_id']}",
+                "content_hash": article["article_id"],
+                "collected_at": "",
+                "content_kind": "feed_excerpt",
+            },
+        )
+        store.add_generation_article("generation", article["article_id"])
+
+    class FakeOllamaClient:
+        model = "qwen3.5:9b"
+
+        @staticmethod
+        def system_prompt() -> str:
+            return "Use supplied article evidence only."
+
+        async def require_model(self) -> None:
+            return None
+
+        async def generate(self, _system, _user, response_model):
+            assert response_model is HeadlineMatches
+            return HeadlineMatches(matches=[])
+
+    progress_updates = []
+    batch_sizes = []
+
+    async def report_progress(generation_id: str) -> None:
+        progress_updates.append(store.get_generation(generation_id)["message"])
+
+    def matching_prompt(seeds, _candidates):
+        batch_sizes.append(len(seeds))
+        return "matching batch"
+
+    monkeypatch.setattr("app.analysis.OllamaClient", FakeOllamaClient)
+    monkeypatch.setattr(
+        "app.analysis._top_seed_headlines",
+        lambda _articles: seed_articles,
+    )
+    monkeypatch.setattr(
+        "app.analysis._matching_prompt",
+        matching_prompt,
+    )
+
+    async def no_op_analysis(*_args, **_kwargs):
+        raise AssertionError("No matching stories should be analyzed")
+
+    monkeypatch.setattr("app.analysis.hydrate_articles", no_op_analysis)
+
+    asyncio.run(
+        analyze_generation(store, "generation", report_progress)
+    )
+
+    batch_updates = [
+        message
+        for message in progress_updates
+        if "Comparing NDTV headline batch" in message
+    ]
+    assert len(batch_updates) == 3
+    assert batch_sizes == [5, 5, 2]
+    assert all(
+        f"batch {index} of 3" in message
+        for index, message in enumerate(batch_updates, 1)
+    )
 
 
 def test_headline_matching_keeps_exact_seed_and_drops_unmatched_ids() -> None:

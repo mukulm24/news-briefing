@@ -261,3 +261,76 @@ def test_ndtv_feed_is_limited_to_thirty_seed_headlines(tmp_path, monkeypatch) ->
 
     assert store.get_generation("generation")["articles_collected"] == 30
     assert len(store.get_generation_articles("generation")) == 30
+
+
+def test_other_publication_feed_keeps_twenty_recent_reports(
+    tmp_path, monkeypatch
+) -> None:
+    store = CsvStore(tmp_path)
+    store.replace_rows(
+        "sources",
+        [
+            {
+                "source_id": "publisher",
+                "name": "Publisher",
+                "feed_url": "https://publisher.example/rss",
+                "enabled": "true",
+                "verification_note": "",
+            }
+        ],
+    )
+    store.append_row(
+        "generations",
+        {
+            "generation_id": "generation",
+            "started_at": "2026-01-01T00:00:00+00:00",
+            "completed_at": "",
+            "status": "running",
+            "progress": 0,
+            "message": "",
+            "sources_scanned": 0,
+            "total_sources": 1,
+            "articles_collected": 0,
+            "source_results": "[]",
+        },
+    )
+    items = "".join(
+        f"<item><title>Publisher headline {index}</title>"
+        f"<link>https://publisher.example/story-{index}</link>"
+        f"<description>Feed excerpt {index}</description></item>"
+        for index in range(25)
+    )
+    feed = (
+        "<rss version='2.0'><channel><title>Publisher</title>"
+        "<link>https://publisher.example/</link><description>News</description>"
+        f"{items}</channel></rss>"
+    )
+
+    class MockAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, **kwargs):
+            return httpx.Response(
+                200,
+                request=httpx.Request("GET", url),
+                text=feed,
+            )
+
+    monkeypatch.setattr(collector.httpx, "AsyncClient", MockAsyncClient)
+
+    async def report_progress(_generation_id: str) -> None:
+        return None
+
+    asyncio.run(
+        collector.collect_generation(store, "generation", report_progress)
+    )
+
+    assert store.get_generation("generation")["articles_collected"] == 20
+    assert len(store.get_generation_articles("generation")) == 20

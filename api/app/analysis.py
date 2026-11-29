@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 PRIMARY_SOURCE_ID = "ndtv"
 MAX_MATCH_DESCRIPTION_CHARS = 240
 MAX_ARTICLE_TEXT_CHARS = 8_000
+MATCH_BATCH_SIZE = 5
 MAX_STORIES_PER_GENERATION = 10
 
 
@@ -506,11 +507,30 @@ async def analyze_generation(
     )
     await on_progress(generation_id)
 
-    matching = await model.generate(
-        model.system_prompt(),
-        _matching_prompt(seed_articles, candidate_articles),
-        HeadlineMatches,
-    )
+    matching = HeadlineMatches(matches=[])
+    batch_count = (len(seed_articles) + MATCH_BATCH_SIZE - 1) // MATCH_BATCH_SIZE
+    for batch_index, offset in enumerate(
+        range(0, len(seed_articles), MATCH_BATCH_SIZE),
+        start=1,
+    ):
+        store.update_generation(
+            generation_id,
+            progress=45 + int((batch_index - 1) * 3 / batch_count),
+            message=(
+                f"Comparing NDTV headline batch {batch_index} of {batch_count} "
+                "with reports from other publications"
+            ),
+        )
+        await on_progress(generation_id)
+        batch_matches = await model.generate(
+            model.system_prompt(),
+            _matching_prompt(
+                seed_articles[offset : offset + MATCH_BATCH_SIZE],
+                candidate_articles,
+            ),
+            HeadlineMatches,
+        )
+        matching.matches.extend(batch_matches.matches)
     clusters = _validated_matches(matching, seed_articles, candidate_articles)
     selected_stories = _select_stories(clusters, articles)
     matched_article_ids = list(

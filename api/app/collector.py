@@ -19,7 +19,7 @@ from app.store import CsvStore
 logger = logging.getLogger(__name__)
 FEED_TIMEOUT_SECONDS = 12.0
 ARTICLE_TIMEOUT_SECONDS = 8.0
-MAX_ARTICLES_PER_SOURCE = 12
+MAX_ARTICLES_PER_SOURCE = 20
 MAX_NDTV_SEED_ARTICLES = 30
 MAX_ARTICLE_BYTES = 2_000_000
 TRACKING_PARAMS = {"fbclid", "gclid", "mc_cid", "mc_eid"}

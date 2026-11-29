@@ -20,7 +20,7 @@ class OllamaClient:
         self.base_url = os.environ.get(
             "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
         ).rstrip("/")
-        self.model = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
+        self.model = os.environ.get("OLLAMA_MODEL", "qwen3.5:9b")
         hostname = urlsplit(self.base_url).hostname
         if hostname not in {"localhost", "127.0.0.1", "::1"}:
             raise ValueError("OLLAMA_BASE_URL must point to this machine")

@@ -91,7 +91,7 @@ the generation CSV row, and the frontend reads those updates over HTTP.
 
 | Setting | Default |
 |---|---|
-| Model | `qwen3:8b` |
+| Model | `qwen3.5:9b` |
 | Ollama address | `http://127.0.0.1:11434` |
 | Temperature | `0.1` |
 | Context length (`num_ctx`) | `16384` tokens |
@@ -140,11 +140,11 @@ Current collection limits and behavior:
 | Limit | Value |
 |---|---:|
 | NDTV feed entries considered | 30 |
-| Entries considered from each other enabled source | 12 |
+| Entries considered from each other enabled source | 20 |
 | Feed request timeout | 12 seconds |
 
 The collector slices the feed's returned entry order before processing: the
-first 30 NDTV entries and first 12 entries from each other source. The analysis
+first 30 NDTV entries and first 20 entries from each other source. The analysis
 stage then orders the collected NDTV entries by publication time to choose
 seeds. This relies on RSS feeds returning a useful recent-entry window; it does
 not crawl older feed pages.
@@ -182,8 +182,10 @@ For matching, the model receives:
   to match the specific real-world event, not a broad topic, and to return no
   match when uncertain.
 
-This is one structured model request for the batch of seeds; it is not a
-separate agent per headline. The response schema is `HeadlineMatches`.
+Seeds are sent in batches of five as structured model requests, with all
+candidate reports available to each batch. This keeps the matching context
+focused while still considering later NDTV headlines. The response schema is
+`HeadlineMatches`.
 
 The application then validates the model's IDs:
 
@@ -308,7 +310,7 @@ The current response types are:
 | `TopicAnalysis` | Produce complete story content, claims, reviews, and comparisons. |
 | `SourceReviewRepair` | Fill source-analysis and source-comparison entries missing from a topic result. |
 
-The current default prompt version is `newsroom-v5`. Set
+The current default prompt version is `newsroom-v6`. Set
 `NEWS_AGENT_PROMPT_VERSION` when prompt changes need a separately identifiable
 version. A prompt-version mismatch is used by the home page to mark an older
 saved generation as outdated.
@@ -364,9 +366,9 @@ return HTTP 409 when that topic did not complete successfully.
 
 | Variable | Default | Description |
 |---|---|---|
-| `OLLAMA_MODEL` | `qwen3:8b` | Installed local Ollama model tag. |
+| `OLLAMA_MODEL` | `qwen3.5:9b` | Installed local Ollama model tag. |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama endpoint; must resolve to loopback. |
-| `NEWS_AGENT_PROMPT_VERSION` | `newsroom-v5` | Version recorded with generated output. |
+| `NEWS_AGENT_PROMPT_VERSION` | `newsroom-v6` | Version recorded with generated output. |
 | `NEWS_AGENT_DATA_DIR` | `<repo>/data` | Directory holding CSV storage. |
 | `NEWS_AGENT_ALLOWED_DEV_ORIGINS` | Empty | Optional comma-separated Next.js dev origins. |
 
@@ -404,7 +406,7 @@ python3 -m venv .venv
 cd ../frontend
 npm install
 
-ollama pull qwen3:8b
+ollama pull qwen3.5:9b
 ```
 
 The default feeds can be reviewed or edited in `data/sources.csv`. Keep a
@@ -474,7 +476,7 @@ detects Tailscale IPv4 interface addresses and adds them to `allowedDevOrigins`.
   descriptions, so it can still miss a true match or suggest an incorrect one.
 - Matching begins with NDTV headlines only; stories without an NDTV seed are
   not analyzed.
-- Other sources contribute at most 12 feed entries per generation, and at most
+- Other sources contribute at most 20 feed entries per generation, and at most
   30 NDTV entries are used as seeds. A maximum of ten matched stories are
   analyzed.
 - Full article text is fetched only for selected stories. The generated

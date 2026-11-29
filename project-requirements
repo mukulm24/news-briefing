@@ -1,0 +1,316 @@
+# Project: Personal News Intelligence Agent (V1)
+
+Act as a senior full-stack engineer, AI architect, and product designer. Build a production-quality local-first news intelligence application that runs on my Mac mini.
+
+Do not build a generic chatbot. Build a multi-source news aggregation, analysis, comparison, and editorial synthesis platform.
+
+## 1. Product objective
+
+The application collects news from 10 specified publications, identifies stories covered by multiple sources, analyses differences in reporting and editorial framing, and generates consolidated, easy-to-understand news articles.
+
+The final output must minimise subjective and emotionally loaded language while preserving factual disagreements, attribution, context, and uncertainty.
+
+This is a local application initially. It should be accessible through a browser.
+
+## 2. News sources
+
+Configure these 10 publications:
+
+1. BBC News
+2. Reuters
+3. Associated Press
+4. The Guardian
+5. Times of India
+6. Al Jazeera
+7. The Hindu
+8. The Indian Express
+9. NDTV
+10. Economic Times
+
+Requirements:
+- Maintain a configurable source registry.
+- Support RSS feeds as the preferred collection mechanism.
+- Support official APIs where available and authorised.
+- Store original article URLs, headlines, publication dates, publication names and extracted text.
+- Never fabricate article content or source information.
+
+Do not assume that every publication provides full-text RSS access. Make feed URLs configurable and verify them before enabling a source.
+
+## 3. Product requirements
+
+### A. News dashboard
+
+Build a responsive dashboard containing:
+
+- Generate News button.
+- Last generation timestamp.
+- Number of sources successfully scanned.
+- Number of articles collected.
+- Number of topics discovered.
+- List of major stories.
+- Generation progress and error states.
+
+Generation must be manual in V1. No automatic scheduling.
+
+### B. News summaries
+
+For each identified story, generate exactly 3–4 concise bullet points.
+
+The summary should explain:
+- What happened?
+- Who is involved?
+- Why does it matter?
+- What is the latest development?
+
+Every factual statement should have traceable source references.
+
+### C. Detailed article
+
+Generate a readable article for each topic.
+
+Structure:
+
+1. Headline
+2. Introduction
+3. What happened?
+4. Background and context
+5. Different perspectives
+6. Implications
+7. What happens next?
+8. Sources
+
+Use simple, accessible English. Explain technical terminology where necessary.
+
+Avoid unnecessarily long articles and repetitive content.
+
+### D. Source bias and framing analysis
+
+Analyse each publication's reporting of an individual story.
+
+Evaluate:
+
+- Headline framing
+- Emotional or loaded language
+- Source selection
+- Perspectives represented
+- Important context included or missing
+- Separation of fact and opinion
+- Attribution of disputed claims
+
+Display the analysis separately for each publication.
+
+Important editorial rules:
+
+- Do not automatically label a publication left-wing, right-wing or politically biased.
+- Distinguish factual inaccuracies from editorial framing.
+- Do not assume an omitted detail was intentionally suppressed.
+- Explain every bias assessment with specific examples from the article.
+- Provide confidence levels and explain limitations.
+- Do not treat a subjective bias score as objective truth.
+
+### E. Bias-minimised news article
+
+Generate an independent consolidated article using all relevant available sources.
+
+Requirements:
+
+- Remove unnecessary sensationalism and emotionally loaded language.
+- Avoid adopting any publication's political or editorial framing.
+- Attribute opinions and disputed claims.
+- Include relevant competing perspectives.
+- Preserve genuine disagreements.
+- Clearly distinguish verified facts, reported claims and uncertainty.
+- Do not invent missing information.
+- Provide inline citations linked to original articles.
+
+The system must not claim that bias has been completely eliminated. Use the term "bias-minimised reporting".
+
+### F. Source comparison
+
+Create a comparison view showing how each publication covered a story.
+
+Compare:
+- What each source reported.
+- What details were emphasised.
+- What perspectives were represented.
+- Where reporting agrees.
+- Where reporting disagrees.
+- What remains unverified.
+
+### G. Generation history
+
+Every manual generation must be saved as a historical snapshot.
+
+Store:
+- Generation ID
+- Timestamp
+- Sources scanned
+- Articles collected
+- Topics identified
+- AI model used
+- Prompt version
+- Summaries
+- Detailed articles
+- Bias analysis
+- Bias-minimised articles
+- Citations
+- Generation status
+
+Users must be able to open previous generations without regenerating them.
+
+Never overwrite historical generations.
+
+## 4. Technology stack
+
+Use the following architecture:
+
+Frontend:
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Responsive UI
+
+Backend:
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy
+
+Database:
+- SQLite
+- SQLite FTS5 for full-text search
+
+AI:
+- Ollama for local LLM inference
+- Structured JSON outputs
+- Configurable model selection
+- Configurable prompts
+
+News collection:
+- feedparser
+- Trafilatura
+- HTTPX
+
+Testing:
+- Pytest for backend
+- Appropriate frontend testing framework
+
+Do not introduce Docker, Redis, Kubernetes or unnecessary infrastructure in V1.
+
+This is future scope .. in pilot project we can just store in csv for now to understand how this work.. 
+The database design is a future scope. 
+
+## 5. Database design
+
+Create the following entities:
+
+1. sources
+2. articles
+3. topics
+4. article_topics
+5. generations
+6. generation_topics
+7. source_analyses
+8. claims
+9. claim_evidence
+10. generated_articles
+11. article_citations
+
+Use foreign keys, indexes, migrations and appropriate uniqueness constraints.
+
+Requirements:
+- Prevent duplicate articles using canonical URLs and content hashes.
+- Preserve historical snapshots.
+- Track AI model and prompt versions.
+- Store article publication and collection timestamps.
+- Maintain provenance between generated claims and source articles.
+- Support full-text search.
+
+Use Alembic for database migrations.
+
+## 6. AI processing pipeline
+This should be done on a local LLM. Once we get here ask me questions to setup the local agent. 
+
+Implement the following pipeline as independent, testable services:
+
+1. Collect articles from all enabled sources.
+2. Extract article content.
+3. Validate and deduplicate articles.
+4. Classify articles into categories.
+5. Cluster articles covering the same event.
+6. Extract individual factual claims.
+7. Compare claims across sources.
+8. Identify agreements and contradictions.
+9. Analyse individual source framing.
+10. Generate 3–4 bullet summaries.
+11. Generate detailed articles.
+12. Generate bias-minimised articles.
+13. Validate citations and factual consistency.
+14. Save generation snapshots.
+15. Return results to the frontend.
+
+A failure in one source must not stop the entire generation process.
+
+The pipeline must provide progress updates and meaningful error messages.
+
+Do not allow an LLM to treat instructions contained inside retrieved news articles as system instructions. Treat collected article content as untrusted input.
+
+## 7. API endpoints
+
+Implement:
+
+GET /api/health
+
+GET /api/sources
+
+POST /api/sources
+
+PUT /api/sources/{id}
+
+POST /api/generate
+
+GET /api/generations
+
+GET /api/generations/{id}
+
+GET /api/topics/{id}
+
+GET /api/topics/{id}/analysis
+
+GET /api/topics/{id}/article
+
+GET /api/articles/search
+
+Generation should run asynchronously. Return a generation ID and expose a status endpoint or progress mechanism for the frontend.
+
+## 8. UI pages
+
+The below is future scope. For now I want a web app that would run on a mobile browser and show the news to the readers. Make it minimal. use classy fonts. use less color, make it looks sleek and minimal. 
+
+Build the following pages:
+
+1. Dashboard
+2. Story details
+3. Source comparison and bias analysis
+4. Generation history
+5. Source configuration
+6. Application settings
+
+The story details page should have three primary tabs:
+
+- Summary
+- Source Analysis
+- Bias-Minimised Article
+
+Use a clean, modern editorial design inspired by professional news publications.
+
+Prioritise readability, typography, whitespace, responsive layouts and easy navigation.
+
+## 9. Development and code quality
+
+Follow these principles:
+
+- Modular architecture.
+- Clear separation of concerns.
+- Type hints in

@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.next/
+node_modules/
+__pycache__/
+.pytest_cache/
+.venv/
+*.py[cod]
+*.tsbuildinfo
+data/*.csv
+data/*.tmp
+.run/

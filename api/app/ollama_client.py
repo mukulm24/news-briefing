@@ -62,10 +62,11 @@ class OllamaClient:
             ],
             "format": response_model.model_json_schema(),
             "stream": False,
+            "think": False,
             "keep_alive": "10m",
             "options": {
                 "temperature": 0.1,
-                "num_ctx": 16384,
+                "num_ctx": 32768,
                 "num_predict": 8192,
             },
         }

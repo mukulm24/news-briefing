@@ -94,7 +94,7 @@ the generation CSV row, and the frontend reads those updates over HTTP.
 | Model | `qwen3.5:9b` |
 | Ollama address | `http://127.0.0.1:11434` |
 | Temperature | `0.1` |
-| Context length (`num_ctx`) | `16384` tokens |
+| Context length (`num_ctx`) | `32768` tokens |
 | Maximum requested output (`num_predict`) | `8192` tokens |
 | Request timeout | `300` seconds |
 | Model keep-alive | `10m` |

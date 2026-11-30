@@ -370,7 +370,7 @@ return HTTP 409 when that topic did not complete successfully.
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama endpoint; must resolve to loopback. |
 | `NEWS_AGENT_PROMPT_VERSION` | `newsroom-v6` | Version recorded with generated output. |
 | `NEWS_AGENT_DATA_DIR` | `<repo>/data` | Directory holding CSV storage. |
-| `NEWS_AGENT_ALLOWED_DEV_ORIGINS` | Empty | Optional comma-separated Next.js dev origins. |
+| `NEWS_AGENT_ALLOWED_DEV_ORIGINS` | Empty | Optional comma-separated Next.js dev origins; `start.sh` adds the active LAN and Tailscale IPv4 addresses. |
 
 ### Start and stop
 
@@ -465,8 +465,9 @@ reviews even after the focused repair, or a local Ollama request error. Check
 
 The frontend polls generation progress while a run is active. Reload the page
 if it stops updating. If running the development server over Tailscale, check
-`.run/web.log` for a blocked-origin warning; the current Next.js configuration
-detects Tailscale IPv4 interface addresses and adds them to `allowedDevOrigins`.
+`.run/web.log` for a blocked-origin warning. `start.sh` passes the active
+Tailscale IPv4 address to Next.js `allowedDevOrigins`; restart the app after
+connecting Tailscale so the current address is included.
 
 ## 9. Current limitations
 

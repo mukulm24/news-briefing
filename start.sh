@@ -35,6 +35,12 @@ get_lan_ip() {
     done
 }
 
+get_tailscale_ip() {
+    if command -v tailscale >/dev/null 2>&1; then
+        tailscale ip -4 2>/dev/null || true
+    fi
+}
+
 process_command() {
     ps -p "$1" -o command= 2>/dev/null || true
 }
@@ -216,9 +222,18 @@ start_servers() {
     wait_for_url "API" "http://127.0.0.1:$API_PORT/api/health" "$api_pid" "$RUN_DIR/api.log"
 
     lan_ip=$(get_lan_ip)
+    tailscale_ip=$(get_tailscale_ip)
+    allowed_dev_origins=$lan_ip
+    if [ -n "$tailscale_ip" ]; then
+        if [ -n "$allowed_dev_origins" ]; then
+            allowed_dev_origins="$allowed_dev_origins,$tailscale_ip"
+        else
+            allowed_dev_origins=$tailscale_ip
+        fi
+    fi
     (
         cd "$ROOT_DIR/frontend"
-        NEWS_AGENT_ALLOWED_DEV_ORIGINS="$lan_ip" \
+        NEWS_AGENT_ALLOWED_DEV_ORIGINS="$allowed_dev_origins" \
             nohup ./node_modules/.bin/next dev --hostname 0.0.0.0 --port "$WEB_PORT" \
             >"$RUN_DIR/web.log" 2>&1 </dev/null &
         echo "$!" >"$WEB_PID_FILE"
@@ -232,6 +247,9 @@ start_servers() {
         printf '  Wi-Fi: http://%s:%s\n' "$lan_ip" "$WEB_PORT"
     else
         printf "  Phone: use this Mac's local network IP with port %s\n" "$WEB_PORT"
+    fi
+    if [ -n "$tailscale_ip" ]; then
+        printf '  Tailscale: http://%s:%s\n' "$tailscale_ip" "$WEB_PORT"
     fi
     printf '  Logs:  %s\n' "$RUN_DIR"
 }
